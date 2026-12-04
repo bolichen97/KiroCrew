@@ -275,6 +275,16 @@ adoption pin row names the core crew log entry types its ledger writer appended
 types the gateway's own writer signed, beside its ``app:<name>/`` ones, so the record it
 held before the seam is not lost. It reads only, and a pin table or row that cannot be
 read refuses the read and writes a denial row.
+Level 47 adds the reads an app that runs its own provider CLI and its own worker slot's
+model took by private name, none gated: the backend SDK's
+``provider_executable_candidates``, where the gateway looks for ``gh``, ``glab`` or
+``az``, which only lists; and ``apply_session_bus_address``, the session-bus pin the
+gateway gives a provider CLI's environment, which sets that one variable. And four state
+fields on ``ctx.chat_slots.status``, with no content: ``model_pick_generation``, the
+count of deliberate model picks on the slot; ``model_pick_by_runtime``, whether the
+newest was the gateway's own write; ``model_withheld``, the backend's verdict on the
+slot's model; and ``retry_queued``, whether a retry of a message sent with consumption
+callbacks waits in the slot's queue.
 """
 
 APP_SDK_LEVEL = 47
