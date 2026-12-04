@@ -268,6 +268,13 @@ the gateway's no-follow read cut at a byte count, which refuses a hardlinked fil
 judges a link by its real target as the whole-file read does; and
 ``vetted_executable``, the gateway's provenance check of an executable the app found,
 which only refuses and runs nothing.
+
+Level 47 adds ``legacy`` on ``ctx.chat_slots.read_log``: a former built-in whose
+adoption pin row names the core crew log entry types its ledger writer appended
+(``legacyLogEntryTypes``) reads back, from its own slots' units, the entries of those
+types the gateway's own writer signed, beside its ``app:<name>/`` ones, so the record it
+held before the seam is not lost. It reads only, and a pin table or row that cannot be
+read refuses the read and writes a denial row.
 """
 
-APP_SDK_LEVEL = 46
+APP_SDK_LEVEL = 47
