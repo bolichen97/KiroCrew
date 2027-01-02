@@ -125,7 +125,10 @@ def verify_integrity(
     the rotated segments were not checked and "intact over the live log
     alone" must not be able to hide that, and when the cross-file check
     above fails. A directory that simply does not exist yet stays
-    verifiable — a fresh install has no history to vouch for.
+    verifiable — a fresh install has no history to vouch for. It is also
+    ``False``, with ``end_missing`` set, when the last entry the gateway saw is
+    gone from the log (``audit_end``). In the gateway that question is a look of
+    its own: it takes the chain lock and may save the record.
     """
     if getattr(self, "_no_write", False):
         # A process in an app backend's tree holds no key, so no row can be checked.
@@ -200,7 +203,17 @@ def verify_integrity(
         # pinned directory while the tree on disk is now a different one.
         reason = "segment directory was replaced during verification"
     reason = reason or gap
-    return SelVerification(total=total, valid=valid, history_verifiable=not reason, reason=reason)
+    end = ""
+    if not reason:
+        from kiro_crew import audit_end  # circular import: audit_end imports this module
+
+        try:
+            missing = audit_end.missing_entry(self)
+            reason = end = audit_end.describe(missing) if missing is not None else ""
+        except OSError:
+            logger.warning("SEL could not read the record of the log's end", exc_info=True)
+            reason = "the record of where the log ends could not be read"
+    return SelVerification(total, valid, not reason, reason, end_missing=bool(end))
 
 
 def _history_gap(
@@ -914,6 +927,8 @@ class SelVerification(NamedTuple):
     valid: int
     history_verifiable: bool
     reason: str
+    #: The reason is that the last entry the gateway saw is gone (``audit_end``).
+    end_missing: bool = False
 
     @property
     def status(self) -> str:
