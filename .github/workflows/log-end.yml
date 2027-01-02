@@ -11,14 +11,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [sandbox, gateway-head, gateway-main, shots]
+        what: [related, sandbox, gateway-head, gateway-main, shots]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, path: probe}
       - uses: actions/checkout@v4
-        with: {ref: 375440404e400a5ef1d932c08978798a8ebe5bbb, path: head, fetch-depth: 2, persist-credentials: false}
+        with: {ref: fc879325d10901aae0a3934a2cc329f0443ceb0c, path: head, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
         with: {repository: kirodotdev/KiroCrew, ref: 79555bf625d3cba50478e345a04f1af2eaa013dc, path: main, persist-credentials: false}
       - uses: actions/setup-python@v5
@@ -28,8 +28,8 @@ jobs:
       - if: matrix.what == 'related'
         working-directory: head
         run: |
-          mypy src/kiro_crew/audit_end.py src/kiro_crew/sel_reader.py src/kiro_crew/gateway_entry.py src/kiro_crew/cli_commands_security.py src/kiro_crew/notifications/audit_end_note.py
-          python -m pytest -q --no-cov -n 4 $(ls test/test_sel*.py | grep -v 'select\|self_') $(grep -lE 'gateway_entry|core_security|config_pending|cli_commands_security|verify_integrity' test/*.py) test/test_late_imports.py test/test_coverage_omit_contract.py test/test_sandbox_governance_mask.py
+          mypy src/kiro_crew/cli_server.py src/kiro_crew/sel_append.py src/kiro_crew/cli_security_report.py src/kiro_crew/audit_end.py src/kiro_crew/sel_reader.py src/kiro_crew/gateway_entry.py src/kiro_crew/cli_commands_security.py src/kiro_crew/notifications/audit_end_note.py
+          python -m pytest -q --no-cov -n 4 $(ls test/test_sel*.py | grep -v 'select\|self_') $(grep -lE 'gateway_entry|core_security|config_pending|cli_commands_security|verify_integrity' test/*.py) test/test_gateway_start_steps.py $(ls test/test_cli_server*.py) test/test_cli_security_report.py test/test_late_imports.py test/test_coverage_omit_contract.py test/test_sandbox_governance_mask.py
       - if: matrix.what == 'sandbox'
         working-directory: head
         run: |
