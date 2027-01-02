@@ -11,16 +11,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [related, sandbox, gateway-head, gateway-main, shots]
+        what: [sandbox, gateway-head, gateway-main, shots]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, path: probe}
       - uses: actions/checkout@v4
-        with: {ref: 8a85cada54c9951c99c0e7292c7d5a085b31a176, path: head, fetch-depth: 2, persist-credentials: false}
+        with: {ref: 9dbda94cb5bf23923927e74bc3f4710c24deb977, path: head, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: kirodotdev/KiroCrew, ref: 06237753319d1b65dcbdb0090510f681e0abf4e6, path: main, persist-credentials: false}
+        with: {repository: kirodotdev/KiroCrew, ref: 79555bf625d3cba50478e345a04f1af2eaa013dc, path: main, persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q uv && uv pip install --system -e ./head --group ./head/pyproject.toml:dev
