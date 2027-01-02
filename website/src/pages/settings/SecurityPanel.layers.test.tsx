@@ -49,6 +49,14 @@ describe('SecurityPanel defense-in-depth: the SEL row follows the live log', () 
     expect(checks(container)).toHaveLength(FEATURES.length - 1)
   })
 
+  it('says the end of the log is missing, and claims no check, while the log records', async () => {
+    vi.spyOn(api, 'securityPosture').mockResolvedValue(audit({ history_notice: 'An entry is not there now.' }))
+    renderWithProviders(<LayersSection />)
+    expect(await screen.findByText('An entry is not there now.')).toBeInTheDocument()
+    expect(within(selRow()).queryByText('Not recording')).not.toBeInTheDocument()
+    expect(checks(selRow())).toHaveLength(0)
+  })
+
   it.each([
     ['the read fails', () => vi.spyOn(api, 'securityPosture').mockRejectedValue(new Error('down')), 'down'],
     ['the control is unavailable', () => vi.spyOn(api, 'securityPosture').mockResolvedValue(audit({ unavailable: true, count: null })),

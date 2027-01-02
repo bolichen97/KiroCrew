@@ -106,8 +106,8 @@ export function NotRecordingBadge() {
   )
 }
 
-/** Why the security log drops events, in the gateway's words. askAgent on: both
- *  hosts are read-only lists with nothing to lose. */
+/** Why the security log drops events, or that its end is missing, in the gateway's
+ *  words. askAgent on: both hosts are read-only lists with nothing to lose. */
 export function RecordingProblemNotice({ problem }: { problem?: string }) {
   return <ErrorNotice variant="inline" impact="partial" askAgent message={problem} />
 }
@@ -299,9 +299,9 @@ export function PostureDisclosureRow({
           />
         </div>
       )}
-      {notRecording && (
+      {(notRecording || (!unresolved && !!control.history_notice)) && (
         <div className="pb-2 pl-6">
-          <RecordingProblemNotice problem={control.recording_problem} />
+          <RecordingProblemNotice problem={control.recording_problem || control.history_notice} />
         </div>
       )}
       <AnimatePresence initial={false}>
@@ -317,7 +317,7 @@ export function PostureDisclosureRow({
             <div className="pb-2 pl-6">
               {/* The notice above already gives the reason; the summary would repeat
                   it, or still claim a verifiable chain. */}
-              {control.summary && !notRecording && (
+              {control.summary && !notRecording && !control.history_notice && (
                 <div className="text-[12px] text-muted leading-relaxed pr-2 pb-1.5">{control.summary}</div>
               )}
               {note && <div className="text-[12px] text-muted leading-relaxed pr-2 pb-1.5">{note}</div>}

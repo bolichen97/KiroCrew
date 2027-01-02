@@ -170,7 +170,12 @@ function SelAuditRow({ feature }: { feature: SecurityFeature }) {
       />
     )
   }
-  if (!audit.recording_problem) return <FeatureRow feature={feature} />
+  if (!audit.recording_problem) {
+    // The log records, so no state chip: the notice alone says what was seen.
+    return audit.history_notice
+      ? <FeatureRow feature={feature} mark={null} notice={<RecordingProblemNotice problem={audit.history_notice} />} />
+      : <FeatureRow feature={feature} />
+  }
   return (
     <FeatureRow
       feature={feature}

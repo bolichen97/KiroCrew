@@ -363,13 +363,16 @@ def start(args: argparse.Namespace, *, began: float | None = None) -> None:
         # the supervisor stand down. Every other refusal is one a later
         # attempt may find cleared, so it keeps the restartable exit 1.
         sys.exit(LIVE_HOLDER_EXIT_CODE if exc.live_holder else 1)
+    from kiro_crew import sel_end
     from kiro_crew.lts_boot import SignInRefused
 
     sign_in_refused: SignInRefused | None = None
+    end_thread = None
     try:
         # Only now, holding the lock, move the previous run's log aside: a
         # start refused above must never rotate a running gateway's log.
         _start_gateway_log_after_lock()
+        end_thread = sel_end.start()  # only the lock's holder records where the log ends
         if live_target_exec:
             logger.info("live target in use; handed over by exec")
         # From here a print() that waits on a paused terminal would stall the loop.
@@ -389,6 +392,8 @@ def start(args: argparse.Namespace, *, began: float | None = None) -> None:
         sign_in_refused = refused
     finally:
         try:
+            if end_thread is not None:
+                sel_end.stop(end_thread)
             _gw_lock.release()
         finally:
             restore_console()

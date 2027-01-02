@@ -258,7 +258,8 @@ def _append_lines_locked(
     fd = os.open(
         self._path,
         # O_BINARY: the bytes below already carry os.linesep (text_bytes).
-        os.O_CREAT | os.O_APPEND | os.O_WRONLY | getattr(os, "O_BINARY", 0),
+        # Readable too: the gateway looks at the last entry it knows (``sel_end``).
+        os.O_CREAT | os.O_APPEND | os.O_RDWR | getattr(os, "O_BINARY", 0),
         0o600,
     )
     # Owner-only before any byte is written, re-asserted on every append so a log
@@ -288,6 +289,8 @@ def _append_lines_locked(
         actual = os.fstat(fd)
         if expect is not None and _identity_changed(expect, actual):
             raise _LiveLogReplaced("live log was replaced between chaining and appending")
+        if self._end is not None:
+            self._end.before_append(fd)
         # If a crash mid-append left a truncated tail line WITHOUT a
         # trailing newline, writing directly (O_APPEND) would glue
         # this record onto the corrupt fragment, forming a single
@@ -336,6 +339,8 @@ def _append_lines_locked(
         # appended to is the one we must remember, so the NEXT append's guard
         # can see that it has moved on.
         written = os.fstat(fd)
+        if self._end is not None:
+            self._end.after_append(text_bytes(lines[-1]), size + len(data))
     finally:
         os.close(fd)
     self._live_seen = (written.st_dev, written.st_ino, written.st_size)

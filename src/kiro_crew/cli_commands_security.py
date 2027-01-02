@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from collections import Counter
@@ -471,8 +472,21 @@ def _security(args: argparse.Namespace) -> None:
         if key_problem:
             print(f"❌ {key_problem} The chain cannot be verified without it.", file=sys.stderr)
             raise SystemExit(1)
+        if getattr(args, "accept_end", False):
+            from kiro_crew import sel_end
+
+            if not sel_end.confirm(log):
+                print("Nothing to confirm: no missing end of the log is known here.")
+                raise SystemExit(1)
+            print("Confirmed. A running gateway clears the notice in a few seconds.")
+            return
         result = log.verify_integrity(detailed=True)
         status = result.status
+        if result.end_missing:
+            # Said apart from the counts: what is left can be intact and still be short.
+            print(f"⚠  {safe_terminal_line(result.reason)}")
+            print(f"   What is left: {result.valid}/{result.total} entries valid.")
+            raise SystemExit(1)
         if status == "unverifiable":
             # The clause is derived from the SAME pass's counts, so it can
             # never claim "intact" over entries that did not verify. Those
@@ -500,6 +514,8 @@ def _security(args: argparse.Namespace) -> None:
             print("No security events to verify.")
         elif status == "intact":
             print(f"✅ HMAC chain intact: {result.total} entries verified.")
+            if os.environ.get("KIROCREW_SANDBOX_ACTIVE"):
+                print("   Inside an agent's sandbox, a missing end of the log cannot be seen.")
         else:
             print(
                 f"⚠️  HMAC chain COMPROMISED: {result.valid}/{result.total} entries "

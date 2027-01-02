@@ -83,6 +83,9 @@ from kiro_crew.sel_rotation import _SEGMENT_SUBDIR, _no_rotation
 from kiro_crew.sel_trust_root import _HMAC_KEY_MIN_BYTES, SelHmacKeyTooShort, _trust_root_key_loads
 from kiro_crew.trust_root_path import _HMAC_KEY_FILE, _TRUST_SUBDIR
 
+if TYPE_CHECKING:
+    from kiro_crew.sel_end import EndWatch
+
 logger = logging.getLogger(__name__)
 
 
@@ -167,8 +170,7 @@ _AWS_KEY_ANYCASE_RE = re.compile(
     # Prefixes come from the shared home; the BODY deliberately does not. This net
     # is mixed-case and boundary-bounded, so it is a different pattern from the
     # scrubber's uppercase-only one rather than another spelling of it.
-    f"(?<![A-Za-z0-9])(?:{AWS_KEY_ID_PREFIXES})"
-    r"[A-Za-z0-9]{16}(?![A-Za-z0-9])",
+    f"(?<![A-Za-z0-9])(?:{AWS_KEY_ID_PREFIXES})" r"[A-Za-z0-9]{16}(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
@@ -310,6 +312,8 @@ class SecurityEventLog:
     #: ``_spawned_tree_key``).
     _no_write = False
     _no_write_warned = False
+    #: What the gateway process remembers of the log's end (``sel_end``); ``None`` in any other.
+    _end: EndWatch | None = None
 
     def __new__(cls, base_dir: Path | None = None, sync: bool = False) -> SecurityEventLog:
         if cls._instance is None:
@@ -610,7 +614,9 @@ class SecurityEventLog:
                     except OSError as exc:
                         if raise_on_error:
                             raise
-                        logger.warning("SEL dir create failed for %d events", len(events), exc_info=True)
+                        logger.warning(
+                            "SEL dir create failed for %d events", len(events), exc_info=True
+                        )
                         return exc
                     # Close the live log first when it is already at the size cap, so
                     # this batch lands in a fresh segment, and keep the cross-process
@@ -651,9 +657,7 @@ class SecurityEventLog:
             # best-effort caller drops the batch with a warning.
             if raise_on_error:
                 raise
-            logger.warning(
-                "SEL chain lock unavailable for %d events", len(events), exc_info=True
-            )
+            logger.warning("SEL chain lock unavailable for %d events", len(events), exc_info=True)
             return exc
         if callback:
             for event in events:
@@ -870,8 +874,7 @@ class SecurityEventLog:
             self._drop_streak = True  # until an event lands, this one's direct write included
             if _on_event_loop():
                 logger.warning(
-                    "SEL writer enqueue failed on the event loop; "
-                    "dropping non-critical event",
+                    "SEL writer enqueue failed on the event loop; " "dropping non-critical event",
                     exc_info=True,
                 )
                 return
@@ -1462,7 +1465,12 @@ def flush_audit_queue(timeout: float = _HARD_EXIT_FLUSH_TIMEOUT_SECS) -> None:
     if inst is None:
         return
     try:
-        inst.flush(timeout=timeout)
+        if inst._end is None:
+            inst.flush(timeout=timeout)
+        else:
+            from kiro_crew.sel_end import flush_and_record  # circular import
+
+            flush_and_record(inst, timeout)
     except Exception:
         logger.debug("SEL flush before hard exit failed", exc_info=True)
 

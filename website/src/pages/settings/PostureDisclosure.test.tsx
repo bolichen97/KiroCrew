@@ -96,6 +96,18 @@ describe('PostureDisclosureRow — a security log that is not recording', () => 
     expect(screen.queryByText(summary)).not.toBeInTheDocument()
   })
 
+  it('shows what is missing from the log beside its count, and not the summary', async () => {
+    const summary = 'the chain is verifiable'
+    renderWithProviders(
+      <PostureDisclosureRow control={control({ ...audit, summary, history_notice: 'An entry is not there now.' })} icon={null} />,
+    )
+    expect(screen.getByText('An entry is not there now.')).toBeInTheDocument()
+    expect(screen.queryByText('Not recording')).not.toBeInTheDocument()
+    fireEvent.click(header())
+    expect(await screen.findByText('rm -rf /')).toBeInTheDocument()
+    expect(screen.queryByText(summary)).not.toBeInTheDocument()
+  })
+
   it.each([undefined, ''])('keeps the ok count when the problem is %j', problem => {
     renderWithProviders(<PostureDisclosureRow control={control({ ...audit, recording_problem: problem })} icon={null} />)
 
