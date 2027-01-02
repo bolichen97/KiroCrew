@@ -11,20 +11,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [sandbox, gateway-head, gateway-main, shots]
+        what: [related, sandbox, gateway-head, gateway-main, shots]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, path: probe}
       - uses: actions/checkout@v4
-        with: {ref: 6095409a72693278896569fbe9e5459257abe9d8, path: head, persist-credentials: false}
+        with: {ref: 8a85cada54c9951c99c0e7292c7d5a085b31a176, path: head, fetch-depth: 2, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: kirodotdev/KiroCrew, ref: d6f86b098124e1e7ab15277850b0d1b6bf706f18, path: main, persist-credentials: false}
+        with: {repository: kirodotdev/KiroCrew, ref: 06237753319d1b65dcbdb0090510f681e0abf4e6, path: main, persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q uv && uv pip install --system -e ./head --group ./head/pyproject.toml:dev
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - if: matrix.what == 'related'
+        working-directory: head
+        run: |
+          mypy src/kiro_crew/audit_end.py src/kiro_crew/sel_reader.py src/kiro_crew/gateway_entry.py src/kiro_crew/cli_commands_security.py src/kiro_crew/notifications/audit_end_note.py
+          python -m pytest -q --no-cov -n 4 $(ls test/test_sel*.py | grep -v 'select\|self_') $(grep -lE 'gateway_entry|core_security|config_pending|cli_commands_security|verify_integrity' test/*.py) test/test_late_imports.py test/test_coverage_omit_contract.py test/test_sandbox_governance_mask.py
       - if: matrix.what == 'sandbox'
         working-directory: head
         run: |
@@ -42,6 +47,7 @@ jobs:
       - if: matrix.what == 'shots'
         run: |
           (cd head/website && npm ci --no-audit --no-fund && npm run build) > build.log 2>&1 || (tail -40 build.log; exit 1)
+          (cd head/website && npx tsc -p tsconfig.app.json && echo TSC-PASSED && npx vitest run src/pages/settings 2>&1 | tail -8)
           (cd head && PYTHONPATH=src python -m kiro_crew.frontend stage .)
           uv pip install --system playwright && python -m playwright install --with-deps chromium > /dev/null
           python probe/shots.py head shots
