@@ -471,8 +471,30 @@ def _security(args: argparse.Namespace) -> None:
         if key_problem:
             print(f"❌ {key_problem} The chain cannot be verified without it.", file=sys.stderr)
             raise SystemExit(1)
+        if getattr(args, "accept_end", False):
+            from kiro_crew import audit_end
+            from kiro_crew.sel import _UnavailableSecurityEventLog
+
+            if isinstance(log, _UnavailableSecurityEventLog):
+                print(f"The security log cannot be opened ({log._reason()}).", file=sys.stderr)
+                raise SystemExit(1)
+            try:
+                confirmed = audit_end.confirm(log)
+            except (OSError, ValueError) as exc:
+                print(f"The loss could not be confirmed: {exc}", file=sys.stderr)
+                raise SystemExit(1) from None
+            if not confirmed:
+                print("Nothing to confirm: no missing end of the log is known here.")
+                raise SystemExit(1)
+            print("Confirmed. A running gateway clears the notice in a few seconds.")
+            return
         result = log.verify_integrity(detailed=True)
         status = result.status
+        if result.end_missing:
+            # Said apart from the counts: what is left can be intact and still be short.
+            print(f"⚠  {safe_terminal_line(result.reason)}")
+            print(f"   What is left: {result.valid}/{result.total} entries valid.")
+            raise SystemExit(1)
         if status == "unverifiable":
             # The clause is derived from the SAME pass's counts, so it can
             # never claim "intact" over entries that did not verify. Those
@@ -500,6 +522,12 @@ def _security(args: argparse.Namespace) -> None:
             print("No security events to verify.")
         elif status == "intact":
             print(f"✅ HMAC chain intact: {result.total} entries verified.")
+            from kiro_crew.sandbox_launch_mark import launched_in_sandbox
+
+            if launched_in_sandbox():
+                from kiro_crew.audit_end import NOT_CHECKED
+
+                print(f"   {NOT_CHECKED}")
         else:
             print(
                 f"⚠️  HMAC chain COMPROMISED: {result.valid}/{result.total} entries "

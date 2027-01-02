@@ -79,6 +79,8 @@ def _retention() -> dict[str, Any]:
 
 
 def _audit_chain() -> dict[str, Any]:
+    from kiro_crew.audit_end import NOT_CHECKED
+    from kiro_crew.sandbox_launch_mark import launched_in_sandbox
     from kiro_crew.sel import sel
 
     result = sel().verify_integrity(detailed=True)
@@ -87,6 +89,8 @@ def _audit_chain() -> dict[str, Any]:
     fact.update(entries=result.total, history_verifiable=verifiable)
     if not verifiable:
         fact["reason"] = str(result.reason)[:200]
+    elif launched_in_sandbox():
+        fact["note"] = NOT_CHECKED
     return fact
 
 
