@@ -1,0 +1,28 @@
+name: log-end
+on:
+  push:
+    branches: [scratch/log-end]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KIROCREW_PROFILE: standalone
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, path: probe}
+      - uses: actions/checkout@v4
+        with: {repository: kirodotdev/KiroCrew, ref: 51410c7f0a038a81f37be38b1f7b775bf9b4ab1c, path: main, persist-credentials: false}
+      - uses: actions/checkout@v4
+        with: {repository: kirodotdev/KiroCrew, ref: v0.18.0, path: old, persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q uv && uv pip install --system -e ./main
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: |
+          uname -r; git -C main log -1 --format=%H; git -C old log -1 --format=%H
+          for t in standard cc strict; do echo "== cut, $t"; python probe/probe1.py "$RUNNER_TEMP/p1-$t" $t; done
+      - run: |
+          echo "== sandbox from v0.18.0"; PYTHONPATH=$PWD/old/src python probe/probe2.py "$RUNNER_TEMP/p2-old"
