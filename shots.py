@@ -10,19 +10,20 @@ with spawn_feature_gateway(fixture="minimal", approval="reads") as h, sync_playw
     b = p.chromium.launch()
     for theme in ("dark", "light"):
         c = b.new_context(viewport={"width": 1440, "height": 950}, color_scheme=theme); page = c.new_page()
+        shot = lambda name: (page.evaluate('t => document.documentElement.setAttribute("data-theme", "kiro-" + t)', theme), page.wait_for_timeout(700), page.screenshot(path=out / name))
         page.goto(h.url); page.wait_for_timeout(6000)
-        page.screenshot(path=out / f"home-{theme}.png")
+        shot(f"home-{theme}.png")
         page.goto(f"http://localhost:{h.port}/settings/security/layers"); page.wait_for_timeout(5000)
         t = page.get_by_text("The end of the security log is missing").last
         print(theme, "text on page:", t.count(), page.url)
         if t.count(): t.scroll_into_view_if_needed()
-        page.wait_for_timeout(500); page.screenshot(path=out / f"settings-layers-{theme}.png")
+        page.wait_for_timeout(500); shot(f"settings-layers-{theme}.png")
         page.goto(f"http://localhost:{h.port}/settings/security/posture"); page.wait_for_timeout(5000)
         t = page.get_by_text("The end of the security log is missing").last
         if t.count(): t.scroll_into_view_if_needed()
-        page.screenshot(path=out / f"settings-posture-{theme}.png")
+        shot(f"settings-posture-{theme}.png")
         bell = page.get_by_role("button", name="Notifications").first
         print("bell buttons", bell.count())
         if bell.count(): bell.click(); page.wait_for_timeout(1500)
-        page.screenshot(path=out / f"bell-{theme}.png"); c.close()
+        shot(f"bell-{theme}.png"); c.close()
     b.close()

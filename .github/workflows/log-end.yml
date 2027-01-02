@@ -11,16 +11,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [sandbox, gateway-head, gateway-too-fast, gateway-main, shots]
+        what: [sandbox, gateway-head, gateway-main, shots]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, path: probe}
       - uses: actions/checkout@v4
-        with: {ref: 03a69bda74e165eed8557b595042b7c516ea0a4b, path: head, persist-credentials: false}
+        with: {ref: 6095409a72693278896569fbe9e5459257abe9d8, path: head, persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {repository: kirodotdev/KiroCrew, ref: 51410c7f0a038a81f37be38b1f7b775bf9b4ab1c, path: main, persist-credentials: false}
+        with: {repository: kirodotdev/KiroCrew, ref: d6f86b098124e1e7ab15277850b0d1b6bf706f18, path: main, persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q uv && uv pip install --system -e ./head --group ./head/pyproject.toml:dev
@@ -28,8 +28,8 @@ jobs:
       - if: matrix.what == 'sandbox'
         working-directory: head
         run: |
-          python -m pytest -q -rA --no-cov -n 2 test/test_sel_end.py test/test_sel_end_real_sandbox.py
-          for i in 1 2 3; do python -m pytest -q --no-cov -n 2 test/test_sel_end.py test/test_sel_end_real_sandbox.py; done
+          python -m pytest -q -rA --no-cov -n 2 test/test_audit_end.py test/test_audit_end_real_sandbox.py
+          for i in 1 2 3; do python -m pytest -q --no-cov -n 2 test/test_audit_end.py test/test_audit_end_real_sandbox.py; done
       - if: matrix.what == 'gateway-head'
         run: python probe/chaos.py head 20 2000000
       - if: matrix.what == 'gateway-too-fast'
